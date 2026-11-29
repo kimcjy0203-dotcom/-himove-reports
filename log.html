@@ -405,8 +405,9 @@ async function saveCheckinToGitHub(ci) {
     if (ci.pr?.length) {
       if (!week.exerciseLogs) week.exerciseLogs = [];
       ci.pr.forEach(l => {
-        const idx2 = week.exerciseLogs.findIndex(e => e.date === ci.d && e.name === l.name);
-        const entry = { date: ci.d, name: l.name, weight: l.weight ?? '', reps: l.reps ?? '', rpe: l.rpe || '', extraReps: l.extraReps ?? '', note: l.note || '', target: l.target ?? null };
+        const ld = l.date || ci.d;  // 휴무일 기록은 회원이 운동한 날짜 그대로
+        const idx2 = week.exerciseLogs.findIndex(e => e.date === ld && e.name === l.name);
+        const entry = { date: ld, name: l.name, weight: l.weight ?? '', reps: l.reps ?? '', rpe: l.rpe || '', extraReps: l.extraReps ?? '', note: l.note || '', target: l.target ?? null };
         if (idx2 !== -1) week.exerciseLogs[idx2] = entry;
         else week.exerciseLogs.unshift(entry);
       });
