@@ -1549,13 +1549,96 @@
       },
       "trainerComment": "",
       "trainerDirection": "",
-      "nextSessionMemo": "인바디 수치 기록하기. 혼자 하기 어색한 운동 위주로 계속 — 힙쓰러스트 골반 후방경사 유지되는지, 렛풀다운 어깨 함께 눌러 내리는지, 체스트 프레스 날개뼈·등 구부정 체크.",
+      "nextSessionMemo": "인바디 수치 기록하기. 혼자 하기 어색한 운동 위주로 계속 — 힙쓰러스트 골반 후방경사 유지되는지, 렛풀다운 어깨 함께 눌러 내리는지, 체스트 프레스 날개뼈·등 구부정 체크. 11/26 개인운동 기록 확인(회원 직접 기록): 힙쓰러스트 5kg 13회 둔근 근육통 · 브이 스쿼트 어깨 패드에 어깨 아파서 많이 못 할 것 같다고 함 → 패드 위치·대체 운동 확인. 체스트 프레스 10kg 5회만.",
       "finalMessage": "",
       "musclesWorked": [],
       "sessionDates": [
-        "2026-11-23"
+        "2026-11-23",
+        "2026-11-26"
       ],
-      "memberComment": ""
+      "memberComment": "",
+      "exerciseLogs": [
+        {
+          "date": "2026-11-26",
+          "name": "렛풀다운",
+          "weight": "12.5",
+          "reps": "15",
+          "rpe": "",
+          "extraReps": "",
+          "note": "딱 좋았어요",
+          "target": null
+        },
+        {
+          "date": "2026-11-26",
+          "name": "해머 시티드 로우",
+          "weight": "10",
+          "reps": "15",
+          "rpe": "",
+          "extraReps": "",
+          "note": "딱 좋았어요",
+          "target": null
+        },
+        {
+          "date": "2026-11-26",
+          "name": "체스트 프레스",
+          "weight": "10",
+          "reps": "5",
+          "rpe": "",
+          "extraReps": "",
+          "note": "딱 좋았어요",
+          "target": null
+        },
+        {
+          "date": "2026-11-26",
+          "name": "힙 어덕션",
+          "weight": "20",
+          "reps": "15",
+          "rpe": "",
+          "extraReps": "",
+          "note": "딱 좋았어요",
+          "target": null
+        },
+        {
+          "date": "2026-11-26",
+          "name": "힙 어브덕션",
+          "weight": "20",
+          "reps": "15",
+          "rpe": "",
+          "extraReps": "",
+          "note": "딱 좋았어요",
+          "target": null
+        },
+        {
+          "date": "2026-11-26",
+          "name": "힙쓰러스트",
+          "weight": "5",
+          "reps": "13",
+          "rpe": "",
+          "extraReps": "",
+          "note": "딱 좋았어요 · 궁둥이 근육통이 있었어요! 제대로 했나봐요",
+          "target": null
+        },
+        {
+          "date": "2026-11-26",
+          "name": "스쿼트",
+          "weight": "",
+          "reps": "15",
+          "rpe": "",
+          "extraReps": "",
+          "note": "딱 좋았어요 · 브이스쿼트? 했는데 운동에 없네용/ 발맞는지까 먹었어요/어깨아파서많이안할거같아요ㅠㅠ",
+          "target": null
+        },
+        {
+          "date": "2026-11-26",
+          "name": "레그 프레스",
+          "weight": "40",
+          "reps": "15",
+          "rpe": "",
+          "extraReps": "",
+          "note": "딱 좋았어요",
+          "target": null
+        }
+      ]
     }
   ],
   "quotes": [

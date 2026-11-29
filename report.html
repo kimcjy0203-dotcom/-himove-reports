@@ -221,6 +221,7 @@ tr:last-child td { border-bottom: none; }
 .fl-same { margin-left:6px; padding:3px 9px; border-radius:999px; border:1px solid #5aaae8; background:none; color:#3a8ad0; font-size:11px; font-weight:700; font-family:inherit; cursor:pointer; }
 .fl-feels { margin:0 0 4px; }
 .fl-add { padding:12px; border:none; border-radius:12px; background:linear-gradient(135deg,rgba(80,170,130,0.95),rgba(60,145,110,0.98)); color:#fff; font-size:14px; font-weight:800; font-family:inherit; cursor:pointer; }
+.fl-sent { font-size:10px; font-weight:800; color:#3a8a6a; background:rgba(80,170,130,0.12); border-radius:999px; padding:1px 7px; vertical-align:2px; }
 .fl-msg { font-size:12px; font-weight:700; color:#3a8a6a; min-height:1em; }
 .fl-list-title { font-size:12px; font-weight:800; color:#7a95b8; margin:16px 0 6px; }
 .fl-item { position:relative; padding-right:30px; }
@@ -1466,7 +1467,7 @@ function init(data) {
     function store(list) { try { localStorage.setItem(KEY, JSON.stringify(list.slice(0, 300))); return true; } catch (e) { return false; } }
 
     /* 자동완성 후보: 회원이 배운 운동(수업 기록·루틴) + 자주 하는 기본 운동 + 이전에 직접 적은 운동 */
-    const BASE = ['루마니안 데드리프트','데드리프트','스쿼트','바벨 스쿼트','고블릿 스쿼트','불가리안 스플릿 스쿼트','런지','레그 프레스','레그 익스텐션','레그 컬','힙 쓰러스트','힙 어브덕션','힙 어덕션','브릿지','카프 레이즈','백 익스텐션',
+    const BASE = ['루마니안 데드리프트','데드리프트','스쿼트','브이 스쿼트','바벨 스쿼트','고블릿 스쿼트','불가리안 스플릿 스쿼트','런지','레그 프레스','레그 익스텐션','레그 컬','힙 쓰러스트','힙 어브덕션','힙 어덕션','브릿지','카프 레이즈','백 익스텐션',
       '렛풀다운','시티드 로우','해머 시티드 로우','덤벨 로우','원암 덤벨 로우','바벨 로우','케이블 로우','어시스트 풀업','스트레이트 암 풀다운','페이스 풀',
       '벤치프레스','덤벨 벤치프레스','인클라인 덤벨 프레스','체스트 프레스','펙덱 플라이','푸쉬업','덤벨 숄더 프레스','사이드 레터럴 레이즈','리어 델트 플라이',
       '바이셉 컬','해머 컬','케이블 푸쉬다운','트라이셉스 킥백','플랭크','사이드 플랭크','데드버그','버드독','크런치','레그 레이즈',
@@ -1524,7 +1525,8 @@ function init(data) {
         <button type="button" id="fl-add" class="fl-add">+ 기록 추가</button>
         <div id="fl-msg" class="fl-msg" role="status"></div>
       </div>
-      <div id="fl-list"></div>`);
+      <div id="fl-list"></div>
+      <div id="fl-saved"></div>`);
 
     const $ = id => document.getElementById(id);
     const dateEl = $('fl-date'), nameEl = $('fl-name'), ac = $('fl-ac'), wEl = $('fl-w'), rEl = $('fl-r'), noteEl = $('fl-note'), lastEl = $('fl-last');
@@ -1564,7 +1566,22 @@ function init(data) {
       feel = on ? c.dataset.f : '';
     }));
 
+    /* 선생님이 받아서 저장한 기록 (리포트 데이터) — 어느 기기에서 열어도 보임 */
+    function renderSaved() {
+      const box = $('fl-saved'); if (!box) return;
+      const local = new Set(load().map(e => e.date + '|' + e.name.replace(/\s/g, '')));
+      const saved = [...(data.archiveWeeks || []), ...(data.weeks || [])].flatMap(w => w.exerciseLogs || [])
+        .filter(e => e && e.date && e.name && !local.has(e.date + '|' + String(e.name).replace(/\s/g, '')));
+      if (!saved.length) { box.innerHTML = ''; return; }
+      const byDate = {};
+      saved.forEach(e => { (byDate[e.date] = byDate[e.date] || []).push(e); });
+      const dates = Object.keys(byDate).sort().reverse().slice(0, 14);
+      box.innerHTML = `<div class="fl-list-title">선생님께 전달된 기록</div>` + dates.map(d => `<div class="sx-session"><div class="sx-date">${fmtD(d)}</div>${
+        byDate[d].map(e => `<div class="sx-item"><span class="sx-item-name">${esc(e.name)}</span><span class="sx-item-detail">${[e.weight !== '' && e.weight != null ? esc(e.weight) + 'kg' : '', e.reps !== '' && e.reps != null ? esc(e.reps) + '회' : ''].filter(Boolean).join(' × ')}</span>${e.note ? `<div class="sx-feel">${esc(e.note)}</div>` : ''}</div>`).join('')
+      }</div>`).join('');
+    }
     function renderList() {
+      renderSaved();
       const list = load();
       const out = $('fl-list');
       if (!list.length) { out.innerHTML = ''; return; }
@@ -1572,8 +1589,8 @@ function init(data) {
       list.forEach((e, i) => { (byDate[e.date] = byDate[e.date] || []).push({ ...e, i }); });
       const dates = Object.keys(byDate).sort().reverse().slice(0, 14);
       out.innerHTML = `<div class="fl-list-title">내 기록 (최근 ${dates.length}일)</div>` + dates.map(d => `<div class="sx-session"><div class="sx-date">${fmtD(d)}${d === todayKey ? ' · 오늘' : ''}</div>${
-        byDate[d].map(e => `<div class="sx-item fl-item"><span class="sx-item-name">${esc(e.name)}</span><span class="sx-item-detail">${[e.weight !== '' ? esc(e.weight) + 'kg' : '', e.reps !== '' ? esc(e.reps) + '회' : ''].filter(Boolean).join(' × ')}</span>${(e.feel || e.note) ? `<div class="sx-feel">${[e.feel, e.note].filter(Boolean).map(esc).join(' · ')}</div>` : ''}<button type="button" class="fl-del" data-i="${e.i}" aria-label="삭제">×</button></div>`).join('')
-      }</div>`).join('') + `<div class="fl-help" style="margin-top:8px">오늘 적은 기록은 아래 '오늘 기록 트레이너에게 보내기'를 누르면 함께 전달돼요.</div>`;
+        byDate[d].map(e => `<div class="sx-item fl-item"><span class="sx-item-name">${esc(e.name)}${e.sent ? ' <span class="fl-sent">보냄 ✓</span>' : ''}</span><span class="sx-item-detail">${[e.weight !== '' ? esc(e.weight) + 'kg' : '', e.reps !== '' ? esc(e.reps) + '회' : ''].filter(Boolean).join(' × ')}</span>${(e.feel || e.note) ? `<div class="sx-feel">${[e.feel, e.note].filter(Boolean).map(esc).join(' · ')}</div>` : ''}<button type="button" class="fl-del" data-i="${e.i}" aria-label="삭제">×</button></div>`).join('')
+      }</div>`).join('') + `<div class="fl-help" style="margin-top:8px">아직 안 보낸 기록은 아래 '오늘 기록 트레이너에게 보내기'를 누르면 날짜와 함께 전달돼요.</div>`;
       out.querySelectorAll('.fl-del').forEach(b => b.addEventListener('click', () => {
         if (!confirm('이 기록을 지울까요?')) return;
         const l = load(); l.splice(+b.dataset.i, 1); store(l); renderList(); showLast();
@@ -1592,6 +1609,7 @@ function init(data) {
       renderList(); showLast(); rEl.blur();
     });
     renderList();
+    window.hmFreeLogRefresh = renderList;
     /* 달력의 휴식 날(또는 오늘 쉬는 날 버튼)을 누르면 이 칸을 펼치고 그 날짜로 맞춤 */
     window.hmOpenFreeLog = function (dateStr, dayName) {
       const body = sec.querySelector('.tool-body');
@@ -1866,14 +1884,16 @@ function init(data) {
       const checked = calKey ? JSON.parse(localStorage.getItem(calKey) || '[]') : [];
       const doneList = checked.map(di => calDays[di]).filter(d => d && !d.rest).map(d => d.day);
       let freeLogs = [];
-      if (data.freeLog) { try { freeLogs = JSON.parse(localStorage.getItem(`hm_free_${currentMemberId}`) || '[]').filter(e => e.date === todayKey).reverse(); } catch (e) {} }
-      freeLogs.forEach(e => prLogs.push({ name: e.name, weight: e.weight, reps: e.reps, rpe: '', extraReps: '', note: [e.feel, e.note].filter(Boolean).join(' · '), target: null }));
+      const FREE_KEY = `hm_free_${currentMemberId}`;
+      if (data.freeLog) { try { freeLogs = JSON.parse(localStorage.getItem(FREE_KEY) || '[]').filter(e => !e.sent).sort((a, b) => (a.date + a.t).localeCompare(b.date + b.t)); } catch (e) {} }
+      const fmtMD = d => { const [, m, dd] = d.split('-').map(Number); return `${m}/${dd}`; };
+      freeLogs.forEach(e => prLogs.push({ name: e.name, date: e.date, weight: e.weight, reps: e.reps, rpe: '', extraReps: '', note: [e.feel, e.note].filter(Boolean).join(' · '), target: null, free: 1 }));
       if (!prLogs.length && !ib && !ev && !doneList.length) { alert('오늘 기록한 내용이 없어요. 운동을 기록하거나 인바디를 입력해보세요!'); return; }
       const lines = [];
       if (doneList.length) lines.push(`운동 완료: ${doneList.join(' · ')}`);
       if (prLogs.length) {
-        lines.push('오늘 운동 기록:');
-        prLogs.forEach(l => lines.push(l.name === CARDIO_LOG_NAME ? `  · ${l.name} — ${l.rpe}/10` : `  · ${l.name} — ${l.weight!==''?l.weight+'kg ':''}${l.reps!==''?l.reps+'회 ':''}${l.rpe?'('+l.rpe+') ':''}${l.extraReps!==''?'(+'+l.extraReps+') ':''}${l.note?'— '+l.note:''}`.trim()));
+        lines.push('운동 기록:');
+        prLogs.forEach(l => lines.push(l.name === CARDIO_LOG_NAME ? `  · ${l.name} — ${l.rpe}/10` : `  · ${l.date && l.date !== todayKey ? '(' + fmtMD(l.date) + ') ' : ''}${l.name} — ${l.weight!==''?l.weight+'kg ':''}${l.reps!==''?l.reps+'회 ':''}${l.rpe?'('+l.rpe+') ':''}${l.extraReps!==''?'(+'+l.extraReps+') ':''}${l.note?'— '+l.note:''}`.trim()));
       }
       if (ib) lines.push(`인바디: 체중 ${ib.weight??'—'}kg · 골격근량 ${ib.muscle??'—'}kg · 체지방 ${ib.fat??'—'}%`);
       if (ev) lines.push(`오늘 있었던 일: ${ev.text}`);
@@ -1882,10 +1902,20 @@ function init(data) {
       const base = window.location.href.split('?')[0].replace(/[^/]*$/, '');
       const logUrl = `${base}log.html?v=${Date.now()}&ci=${ciParam}`;
       const text = `[himove 체크인 — ${data.name} ${new Date().toLocaleDateString('ko-KR',{month:'long',day:'numeric'})}]\n` + lines.join('\n') + `\n\n📋 로그 업데이트: ${logUrl}`;
+      /* 보낸 자유 기록은 '보냄'으로 표시해서 다음엔 다시 담기지 않게 */
+      const markSent = () => {
+        if (!freeLogs.length) return;
+        try {
+          const ts = new Set(freeLogs.map(e => e.t));
+          const all = JSON.parse(localStorage.getItem(FREE_KEY) || '[]').map(e => ts.has(e.t) ? { ...e, sent: true } : e);
+          localStorage.setItem(FREE_KEY, JSON.stringify(all));
+          window.hmFreeLogRefresh && window.hmFreeLogRefresh();
+        } catch (e) {}
+      };
       if (navigator.share) {
-        navigator.share({ text }).catch(() => {});
+        navigator.share({ text }).then(markSent).catch(() => {});
       } else {
-        navigator.clipboard?.writeText(text).then(() => alert('클립보드에 복사됐어요! 카카오톡에 붙여넣기 해주세요.'));
+        navigator.clipboard?.writeText(text).then(() => { markSent(); alert('클립보드에 복사됐어요! 카카오톡에 붙여넣기 해주세요.'); });
       }
     });
   })();
