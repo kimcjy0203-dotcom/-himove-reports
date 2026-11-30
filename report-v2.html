@@ -1110,8 +1110,9 @@ function init(data) {
       };
       const ciParam = btoa(unescape(encodeURIComponent(JSON.stringify(ciData)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'');
       const base    = window.location.href.split('?')[0].replace(/[^/]*$/, '');
-      const logUrl  = `${base}log.html?v=${Date.now()}&ci=${ciParam}`;
-      const text = `[himove 체크인 — ${data.name} ${new Date().toLocaleDateString('ko-KR',{month:'long',day:'numeric'})}]\n` + lines.join('\n') + `\n\n📋 로그 업데이트: ${logUrl}`;
+      /* 회원에게는 세션 로그(전체 회원) 대신 본인 리포트 링크만 */
+      const myUrl = token ? `${base}${location.pathname.split('/').pop() || 'report.html'}?token=${encodeURIComponent(token)}` : location.href.split('#')[0];
+      const text = `[himove 체크인 — ${data.name} ${new Date().toLocaleDateString('ko-KR',{month:'long',day:'numeric'})}]\n` + lines.join('\n') + `\n\n📋 내 리포트: ${myUrl}`;
       if (navigator.share) {
         navigator.share({ text }).catch(() => {});
       } else {
