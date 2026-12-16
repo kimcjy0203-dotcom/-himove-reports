@@ -92,6 +92,21 @@ h1 { font-size: 20px; font-weight: 800; color: #1a2a40; letter-spacing: -0.8px; 
 }
 .wr-memo-label { font-size: 9px; font-weight: 700; color: #b07030; margin-bottom: 3px; }
 
+.prep-card { margin: 12px 16px 4px; background: #fffaf0; border: 1px solid rgba(220,160,60,0.35); border-left: 4px solid #e0a040; border-radius: 12px; padding: 12px 14px; }
+.prep-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.prep-title { font-size: 13px; font-weight: 800; color: #8a5010; }
+.prep-week { font-size: 10px; font-weight: 700; color: #b08040; background: rgba(220,160,60,0.12); border-radius: 999px; padding: 2px 8px; white-space: nowrap; }
+.prep-list { margin: 0; padding: 0; list-style: none; }
+.prep-list li { position: relative; padding: 4px 0 4px 16px; font-size: 12.5px; line-height: 1.6; color: #4a3010; border-top: 1px dashed rgba(220,160,60,0.25); }
+.prep-list li:first-child { border-top: none; }
+.prep-list li::before { content: '✓'; position: absolute; left: 0; top: 4px; font-size: 11px; font-weight: 800; color: #d08a30; }
+.prep-dir { margin-top: 8px; }
+.prep-dir summary { font-size: 12px; font-weight: 800; color: #3a6a9a; cursor: pointer; list-style: none; }
+.prep-dir summary::-webkit-details-marker { display: none; }
+.prep-dir summary::after { content: ' ▾'; }
+.prep-dir[open] summary::after { content: ' ▴'; }
+.prep-dir .prep-list li { color: #2a4a6a; }
+.prep-dir .prep-list li::before { content: '•'; color: #5a8ab8; }
 #loading { text-align: center; padding: 48px 0; color: #a0b8d0; font-size: 13px; }
 .mh-dday { font-size: 10px; font-weight: 700; padding: 2px 9px; border-radius: 20px; white-space: nowrap; }
 .mh-dday.urgent { background: rgba(230,100,80,0.10); color: #c05040; border: 1px solid rgba(230,100,80,0.22); }
@@ -637,6 +652,25 @@ function _schSplit(wk) {
   const rest = m ? m[2].replace(/\([^)]*\)/g, '').trim() : '';
   return { tag, rest };
 }
+/* 다음 수업 준비 — 이번 주(없으면 가장 최근) 메모 + 트레이닝 방향을 체크리스트로 */
+function _prepSplit(t) {
+  return String(t || '').split(/\s\/\s|(?<=[.。])\s+(?=[^\s])|\n+/).map(x => x.trim()).filter((x, i, a) => x && x !== '.' && a.indexOf(x) === i);
+}
+function renderPrep(data) {
+  const ws = (data.weeks || []).map(w => ({ w, start: _schWeekStart(w.date) })).filter(x => x.start);
+  if (!ws.length) return '';
+  let cur = ws.filter(x => x.start <= _today).pop() || ws[0];
+  let withMemo = ws.filter(x => x.start <= cur.start && x.w.nextSessionMemo).pop() || ws.filter(x => x.w.nextSessionMemo).pop();
+  const dirWeek = ws.filter(x => x.start <= cur.start && x.w.trainerDirection).pop() || ws.filter(x => x.w.trainerDirection).pop();
+  if (!withMemo && !dirWeek) return '';
+  const memo = withMemo ? _prepSplit(withMemo.w.nextSessionMemo) : [];
+  const dir = dirWeek ? _prepSplit(dirWeek.w.trainerDirection) : [];
+  return `<div class="prep-card">
+    <div class="prep-head"><span class="prep-title">🗓 다음 수업 준비</span>${withMemo ? `<span class="prep-week">${withMemo.w.label || withMemo.w.date} 기준</span>` : ''}</div>
+    ${memo.length ? `<ul class="prep-list">${memo.map(x => `<li>${x}</li>`).join('')}</ul>` : ''}
+    ${dir.length ? `<details class="prep-dir"><summary>🧭 트레이닝 방향</summary><ul class="prep-list">${dir.map(x => `<li>${x}</li>`).join('')}</ul></details>` : ''}
+  </div>`;
+}
 function renderSchedule(member, data) {
   const DAYS = ['월','화','수','목','금','토','일'];
   const fmt = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
@@ -731,7 +765,7 @@ function renderMember(member, data) {
   }
 
   const weeks = (data.weeks||[]).slice().reverse();
-  return `<div class="member-block${data['상태']==='종료'?' ended':''}" data-name="${data.name}">${header}${fbHtml}${renderSchedule(member, data)}${weeks.map(renderWeek).join('')}</div>`;
+  return `<div class="member-block${data['상태']==='종료'?' ended':''}" data-name="${data.name}">${header}${renderPrep(data)}${fbHtml}${renderSchedule(member, data)}${weeks.map(renderWeek).join('')}</div>`;
 }
 
 const RAW = `https://raw.githubusercontent.com/${GH_OWNER}/${GH_REPO}/main`;
