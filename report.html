@@ -202,6 +202,14 @@ tr:last-child td { border-bottom: none; }
 .sx-chips { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0 4px; }
 .sx-chip { padding:5px 11px; border-radius:999px; border:1px solid rgba(160,190,230,0.35); background:rgba(255,255,255,0.45); font-size:12px; font-weight:700; color:#6a8aaa; cursor:pointer; font-family:inherit; }
 .sx-chip.on { background:#5aaae8; border-color:#5aaae8; color:#fff; }
+.dd-lesson { background:rgba(200,160,90,0.08); border:1px solid rgba(200,160,90,0.3); border-radius:12px; padding:10px 12px; margin:8px 0 10px; }
+.dd-lesson-head { font-size:12px; font-weight:800; color:#9a7a40; margin-bottom:4px; }
+.dd-lesson-item { padding:6px 0; border-top:1px solid rgba(200,160,90,0.18); }
+.dd-lesson-item:first-of-type { border-top:none; }
+.dd-lesson-name { font-size:13px; font-weight:700; color:#2a3a50; }
+.dd-lesson-name span { display:block; font-size:12px; font-weight:500; color:#8a7040; margin-top:1px; }
+.dd-lesson-fb summary { font-size:11px; font-weight:700; color:#5a8ab8; cursor:pointer; margin-top:3px; }
+.dd-lesson-fb div { font-size:12px; line-height:1.6; color:#4a5a6a; margin-top:4px; }
 .fl-help { font-size:12px; line-height:1.6; color:#8aa0b8; margin-bottom:10px; }
 .fl-form { display:flex; flex-direction:column; gap:10px; }
 .fl-row { display:flex; flex-direction:column; gap:5px; }
@@ -1033,6 +1041,7 @@ function getDueTests(calDays) {
 
 function init(data) {
   const { name, month, purposes, goals, cardio, orm, weeks, hideLesson, isOT } = data;
+  window._hmWeeks = weeks || [];
 
   if (isMember) {
     document.querySelectorAll('.trainer-only').forEach(el => el.style.display = 'none');
@@ -2091,6 +2100,17 @@ function toggleDayDetail(panelIdx, day, workout, plan, note, dayIdx, checked, ca
   }
   wrap.dataset.open = String(dayIdx);
   if (calEl) calEl.querySelectorAll('.cal-day').forEach(d => d.classList.toggle('active-day', d === dayEl));
+  /* 이날 레슨일지 — 그 날짜에 수업 기록이 있으면 위에 먼저 보여줌 */
+  const _dd = dayEl?.dataset.date || '';
+  const _sum = (window._hmWeeks || []).flatMap(w => (w.summaries || []).map(s => ({ s, w }))).find(x => x.s.sessionDate === _dd);
+  const lessonHtml = _sum ? (() => {
+    const exMap = {}; (_sum.w.exercises || []).forEach(e => { exMap[e.name] = e; });
+    const its = (_sum.s.items || []).map(it => {
+      const fb = exMap[it.name];
+      return `<div class="dd-lesson-item"><div class="dd-lesson-name">${it.name}${it.detail && it.detail !== '-' ? `<span>${it.detail}</span>` : ''}</div>${fb ? `<details class="dd-lesson-fb"><summary>피드백 보기</summary><div>${fb.note}${fb.next ? `<br>· next: ${fb.next}` : ''}</div></details>` : ''}</div>`;
+    }).join('');
+    return `<div class="dd-lesson"><div class="dd-lesson-head">📋 ${_sum.s.date || _dd} 레슨일지</div>${its}</div>`;
+  })() : '';
 
   const doneNow = checked.includes(dayIdx);
   const doneBtnHtml = `<button class="day-done-btn${doneNow?' done':''}" id="day-done-${panelIdx}">${doneNow ? '✓ 완료됨' : '완료 체크'}</button>`;
@@ -2098,7 +2118,7 @@ function toggleDayDetail(panelIdx, day, workout, plan, note, dayIdx, checked, ca
   const demoBtnHtml = (isDemoAccount && plan.length) ? `<button type="button" class="day-demo-btn" id="day-demo-${panelIdx}">🧪 테스트용 — 지난 기록 채워서 증량 배너 미리보기</button>` : '';
 
   if (!plan.length) {
-    wrap.innerHTML = `<div class="day-detail"><div class="dd-head">${day}요일 · ${workout||'-'}</div>${note?`<div class="plan-note">${note}</div>`:''}<div style="font-size:13px;color:#c0d0e0;padding:8px 0">이 날 세부 계획이 없어요.</div>${doneBtnHtml}</div>`;
+    wrap.innerHTML = `<div class="day-detail"><div class="dd-head">${day}요일 · ${workout||'-'}</div>${lessonHtml}${note?`<div class="plan-note">${note}</div>`:''}${lessonHtml ? '' : '<div style="font-size:13px;color:#c0d0e0;padding:8px 0">이 날 세부 계획이 없어요.</div>'}${doneBtnHtml}</div>`;
   } else {
     function fieldHtml(fieldKey, label, valDisplay, isPlaceholder, bodyHtml) {
       return `<div class="dd-field" data-field="${fieldKey}">
@@ -2162,7 +2182,7 @@ function toggleDayDetail(panelIdx, day, workout, plan, note, dayIdx, checked, ca
         <textarea class="daily-note pr-note" placeholder="오늘 느낌을 자유롭게 적어보세요 (선택)" rows="1">${t.note ?? ''}</textarea>
       </div>`;
     }).join('');
-    wrap.innerHTML = `<div class="day-detail"><div class="dd-head">${day}요일 · ${workout||'-'}</div>${note?`<div class="plan-note">${note}</div>`:''}${demoBtnHtml}${rows}${cardioHtml}${doneBtnHtml}</div>`;
+    wrap.innerHTML = `<div class="day-detail"><div class="dd-head">${day}요일 · ${workout||'-'}</div>${lessonHtml}${note?`<div class="plan-note">${note}</div>`:''}${demoBtnHtml}${rows}${cardioHtml}${doneBtnHtml}</div>`;
 
     const cardioField = wrap.querySelector('.cardio-log .dd-field');
     if (cardioField) cardioField.querySelectorAll('.dd-num-chip').forEach(chip => chip.addEventListener('click', () => {

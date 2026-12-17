@@ -609,7 +609,10 @@ function renderWeek(w) {
     ? `<div class="wr-comment" style="margin-top:6px;color:#3a7a5a;white-space:pre-line">✏️ 개인운동: ${wmText}</div>` : '';
 
   const allItems = (w.summaries||[]).flatMap(s=>s.items||[]).concat(w.summary?.items||[]);
-  const items = allItems.map(it => `· ${it.name}　${it.detail}`).join('<br>');
+  const _sums = w.summaries || [];
+  const items = _sums.length > 1
+    ? _sums.map(sm => `<b>${(sm.sessionDate||'').slice(5).replace('-','/')}</b><br>` + (sm.items||[]).map(it => `· ${it.name}　${it.detail}`).join('<br>')).join('<br>')
+    : allItems.map(it => `· ${it.name}　${it.detail}`).join('<br>');
   const exHtml = items ? `<div class="wr-exercises">${items}</div>` : '';
 
   const memoHtml = w.nextSessionMemo
